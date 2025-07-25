@@ -196,6 +196,7 @@ export class MemStorage implements IStorage {
       ...insertCategory,
       id,
       active: insertCategory.active ?? 1,
+      sortOrder: insertCategory.sortOrder ?? 0,
       createdAt: new Date(),
     };
     this.featureCategories.set(id, category);
@@ -235,6 +236,7 @@ export class MemStorage implements IStorage {
       ...insertFeature,
       id,
       active: insertFeature.active ?? 1,
+      status: insertFeature.status ?? "planned",
       createdAt: now,
       updatedAt: now,
     };
@@ -272,6 +274,7 @@ export class MemStorage implements IStorage {
     const request: FeatureRequest = {
       ...insertRequest,
       id,
+      featureId: insertRequest.featureId ?? null,
       status: insertRequest.status ?? "pending",
       createdAt: now,
       updatedAt: now,
