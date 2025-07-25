@@ -3,8 +3,11 @@ import {
   type Transaction, type InsertTransaction,
   type FeatureCategory, type InsertFeatureCategory,
   type Feature, type InsertFeature,
-  type FeatureRequest, type InsertFeatureRequest
+  type FeatureRequest, type InsertFeatureRequest,
+  products, transactions, featureCategories, features, featureRequests
 } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 export interface IStorage {
@@ -460,4 +463,167 @@ const convertFile = async (inputFile, targetFormat) => {
   }
 }
 
-export const storage = new MemStorage();
+// Database storage implementation
+export class DatabaseStorage implements IStorage {
+  // Products
+  async getProducts(): Promise<Product[]> {
+    return await db.select().from(products).where(eq(products.active, 1));
+  }
+
+  async getProduct(id: string): Promise<Product | undefined> {
+    const [product] = await db.select().from(products).where(eq(products.id, id));
+    return product || undefined;
+  }
+
+  async createProduct(insertProduct: InsertProduct): Promise<Product> {
+    const [product] = await db
+      .insert(products)
+      .values(insertProduct)
+      .returning();
+    return product;
+  }
+
+  async updateProduct(id: string, updateProduct: Partial<InsertProduct>): Promise<Product | undefined> {
+    const [product] = await db
+      .update(products)
+      .set(updateProduct)
+      .where(eq(products.id, id))
+      .returning();
+    return product || undefined;
+  }
+
+  async deleteProduct(id: string): Promise<boolean> {
+    const result = await db.delete(products).where(eq(products.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Transactions
+  async getTransactions(): Promise<Transaction[]> {
+    return await db.select().from(transactions);
+  }
+
+  async getTransaction(id: string): Promise<Transaction | undefined> {
+    const [transaction] = await db.select().from(transactions).where(eq(transactions.id, id));
+    return transaction || undefined;
+  }
+
+  async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {
+    const [transaction] = await db
+      .insert(transactions)
+      .values(insertTransaction)
+      .returning();
+    return transaction;
+  }
+
+  async updateTransactionStatus(id: string, status: string): Promise<Transaction | undefined> {
+    const [transaction] = await db
+      .update(transactions)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(transactions.id, id))
+      .returning();
+    return transaction || undefined;
+  }
+
+  // Feature Categories
+  async getFeatureCategories(): Promise<FeatureCategory[]> {
+    return await db.select().from(featureCategories).where(eq(featureCategories.active, 1));
+  }
+
+  async getFeatureCategory(id: string): Promise<FeatureCategory | undefined> {
+    const [category] = await db.select().from(featureCategories).where(eq(featureCategories.id, id));
+    return category || undefined;
+  }
+
+  async createFeatureCategory(insertCategory: InsertFeatureCategory): Promise<FeatureCategory> {
+    const [category] = await db
+      .insert(featureCategories)
+      .values(insertCategory)
+      .returning();
+    return category;
+  }
+
+  async updateFeatureCategory(id: string, updateCategory: Partial<InsertFeatureCategory>): Promise<FeatureCategory | undefined> {
+    const [category] = await db
+      .update(featureCategories)
+      .set(updateCategory)
+      .where(eq(featureCategories.id, id))
+      .returning();
+    return category || undefined;
+  }
+
+  async deleteFeatureCategory(id: string): Promise<boolean> {
+    const result = await db.delete(featureCategories).where(eq(featureCategories.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Features
+  async getFeatures(categoryId?: string): Promise<Feature[]> {
+    if (categoryId) {
+      return await db.select().from(features)
+        .where(eq(features.categoryId, categoryId));
+    }
+    return await db.select().from(features).where(eq(features.active, 1));
+  }
+
+  async getFeature(id: string): Promise<Feature | undefined> {
+    const [feature] = await db.select().from(features).where(eq(features.id, id));
+    return feature || undefined;
+  }
+
+  async createFeature(insertFeature: InsertFeature): Promise<Feature> {
+    const [feature] = await db
+      .insert(features)
+      .values(insertFeature)
+      .returning();
+    return feature;
+  }
+
+  async updateFeature(id: string, updateFeature: Partial<InsertFeature>): Promise<Feature | undefined> {
+    const [feature] = await db
+      .update(features)
+      .set({ ...updateFeature, updatedAt: new Date() })
+      .where(eq(features.id, id))
+      .returning();
+    return feature || undefined;
+  }
+
+  async deleteFeature(id: string): Promise<boolean> {
+    const result = await db.delete(features).where(eq(features.id, id));
+    return result.rowCount > 0;
+  }
+
+  // Feature Requests
+  async getFeatureRequests(): Promise<FeatureRequest[]> {
+    return await db.select().from(featureRequests);
+  }
+
+  async getFeatureRequest(id: string): Promise<FeatureRequest | undefined> {
+    const [request] = await db.select().from(featureRequests).where(eq(featureRequests.id, id));
+    return request || undefined;
+  }
+
+  async createFeatureRequest(insertRequest: InsertFeatureRequest): Promise<FeatureRequest> {
+    const [request] = await db
+      .insert(featureRequests)
+      .values(insertRequest)
+      .returning();
+    return request;
+  }
+
+  async updateFeatureRequest(id: string, updateRequest: Partial<InsertFeatureRequest>): Promise<FeatureRequest | undefined> {
+    const [request] = await db
+      .update(featureRequests)
+      .set({ ...updateRequest, updatedAt: new Date() })
+      .where(eq(featureRequests.id, id))
+      .returning();
+    return request || undefined;
+  }
+
+  async deleteFeatureRequest(id: string): Promise<boolean> {
+    const result = await db.delete(featureRequests).where(eq(featureRequests.id, id));
+    return result.rowCount > 0;
+  }
+}
+
+// Use DatabaseStorage instead of MemStorage
+export const storage = new DatabaseStorage();
