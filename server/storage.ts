@@ -92,6 +92,7 @@ export class MemStorage implements IStorage {
     const product: Product = {
       ...insertProduct,
       id,
+      active: insertProduct.active ?? 1,
       createdAt: new Date(),
     };
     this.products.set(id, product);
@@ -127,6 +128,7 @@ export class MemStorage implements IStorage {
     const transaction: Transaction = {
       ...insertTransaction,
       id,
+      status: insertTransaction.status ?? "pending",
       createdAt: now,
       updatedAt: now,
     };
