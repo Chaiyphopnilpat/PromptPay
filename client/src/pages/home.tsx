@@ -107,6 +107,16 @@ export default function Home() {
                 ธุรกรรม
               </Button>
               <Button
+                variant="ghost"
+                onClick={() => window.location.href = "/features"}
+                className="font-medium"
+              >
+                <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                  <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                คลังฟีเจอร์
+              </Button>
+              <Button
                 variant={activeTab === "admin" ? "default" : "ghost"}
                 onClick={() => setActiveTab("admin")}
                 className="font-medium"
