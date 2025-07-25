@@ -26,6 +26,51 @@ export const transactions = pgTable("transactions", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// Feature catalog system
+export const featureCategories = pgTable("feature_categories", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  icon: text("icon").notNull(),
+  color: text("color").notNull(),
+  sortOrder: integer("sort_order").default(0).notNull(),
+  active: integer("active").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const features = pgTable("features", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  categoryId: varchar("category_id").references(() => featureCategories.id).notNull(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  codeExample: text("code_example"),
+  difficulty: text("difficulty").notNull(), // beginner, intermediate, advanced, expert
+  estimatedHours: integer("estimated_hours").default(1).notNull(),
+  technologies: text("technologies").array(),
+  price: real("price").default(0).notNull(),
+  status: text("status").default("planned").notNull(), // planned, in_progress, completed, archived
+  priority: text("priority").default("medium").notNull(), // low, medium, high, critical
+  tags: text("tags").array(),
+  active: integer("active").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const featureRequests = pgTable("feature_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  featureId: varchar("feature_id").references(() => features.id),
+  clientName: text("client_name").notNull(),
+  clientEmail: text("client_email").notNull(),
+  customRequirements: text("custom_requirements"),
+  budget: real("budget"),
+  deadline: timestamp("deadline"),
+  status: text("status").default("pending").notNull(), // pending, approved, rejected, completed
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+// Insert schemas
 export const insertProductSchema = createInsertSchema(products).omit({
   id: true,
   createdAt: true,
@@ -37,7 +82,31 @@ export const insertTransactionSchema = createInsertSchema(transactions).omit({
   updatedAt: true,
 });
 
+export const insertFeatureCategorySchema = createInsertSchema(featureCategories).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertFeatureSchema = createInsertSchema(features).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertFeatureRequestSchema = createInsertSchema(featureRequests).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+// Types
 export type InsertProduct = z.infer<typeof insertProductSchema>;
 export type Product = typeof products.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type Transaction = typeof transactions.$inferSelect;
+export type InsertFeatureCategory = z.infer<typeof insertFeatureCategorySchema>;
+export type FeatureCategory = typeof featureCategories.$inferSelect;
+export type InsertFeature = z.infer<typeof insertFeatureSchema>;
+export type Feature = typeof features.$inferSelect;
+export type InsertFeatureRequest = z.infer<typeof insertFeatureRequestSchema>;
+export type FeatureRequest = typeof featureRequests.$inferSelect;

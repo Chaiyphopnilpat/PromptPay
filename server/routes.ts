@@ -1,7 +1,13 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertProductSchema, insertTransactionSchema } from "@shared/schema";
+import { 
+  insertProductSchema, 
+  insertTransactionSchema,
+  insertFeatureCategorySchema,
+  insertFeatureSchema,
+  insertFeatureRequestSchema
+} from "@shared/schema";
 import QRCode from "qrcode";
 import { generatePromptPayPayload } from "../client/src/lib/promptpay";
 
@@ -144,6 +150,133 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(transaction);
     } catch (error) {
       res.status(500).json({ error: "Failed to update transaction status" });
+    }
+  });
+
+  // Feature Categories API
+  app.get("/api/feature-categories", async (req, res) => {
+    try {
+      const categories = await storage.getFeatureCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch feature categories" });
+    }
+  });
+
+  app.post("/api/feature-categories", async (req, res) => {
+    try {
+      const validatedData = insertFeatureCategorySchema.parse(req.body);
+      const category = await storage.createFeatureCategory(validatedData);
+      res.status(201).json(category);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid category data" });
+    }
+  });
+
+  // Features API
+  app.get("/api/features", async (req, res) => {
+    try {
+      const { categoryId, status, difficulty } = req.query;
+      let features = await storage.getFeatures(categoryId as string);
+      
+      // Apply filters
+      if (status && status !== "all") {
+        features = features.filter(f => f.status === status);
+      }
+      if (difficulty && difficulty !== "all") {
+        features = features.filter(f => f.difficulty === difficulty);
+      }
+      
+      res.json(features);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch features" });
+    }
+  });
+
+  app.get("/api/features/:id", async (req, res) => {
+    try {
+      const feature = await storage.getFeature(req.params.id);
+      if (!feature) {
+        return res.status(404).json({ error: "Feature not found" });
+      }
+      res.json(feature);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch feature" });
+    }
+  });
+
+  app.post("/api/features", async (req, res) => {
+    try {
+      const validatedData = insertFeatureSchema.parse(req.body);
+      const feature = await storage.createFeature(validatedData);
+      res.status(201).json(feature);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid feature data" });
+    }
+  });
+
+  app.put("/api/features/:id", async (req, res) => {
+    try {
+      const validatedData = insertFeatureSchema.partial().parse(req.body);
+      const feature = await storage.updateFeature(req.params.id, validatedData);
+      if (!feature) {
+        return res.status(404).json({ error: "Feature not found" });
+      }
+      res.json(feature);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid feature data" });
+    }
+  });
+
+  // Feature Requests API
+  app.get("/api/feature-requests", async (req, res) => {
+    try {
+      const requests = await storage.getFeatureRequests();
+      res.json(requests);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch feature requests" });
+    }
+  });
+
+  app.post("/api/feature-requests", async (req, res) => {
+    try {
+      const validatedData = insertFeatureRequestSchema.parse(req.body);
+      const request = await storage.createFeatureRequest(validatedData);
+      res.status(201).json(request);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid request data" });
+    }
+  });
+
+  // Feature request for custom development
+  app.post("/api/request-feature/:id", async (req, res) => {
+    try {
+      const { clientName, clientEmail, customRequirements, budget, deadline } = req.body;
+      
+      if (!clientName || !clientEmail) {
+        return res.status(400).json({ error: "Client name and email are required" });
+      }
+
+      const feature = await storage.getFeature(req.params.id);
+      if (!feature) {
+        return res.status(404).json({ error: "Feature not found" });
+      }
+
+      const requestData = {
+        featureId: req.params.id,
+        clientName,
+        clientEmail,
+        customRequirements,
+        budget: budget || feature.price,
+        deadline: deadline ? new Date(deadline) : undefined,
+        status: "pending" as const,
+        notes: `Request for: ${feature.name}`,
+      };
+
+      const request = await storage.createFeatureRequest(requestData);
+      res.status(201).json(request);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create feature request" });
     }
   });
 
