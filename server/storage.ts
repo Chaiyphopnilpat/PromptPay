@@ -45,6 +45,22 @@ export interface IStorage {
   createFeatureRequest(request: InsertFeatureRequest): Promise<FeatureRequest>;
   updateFeatureRequest(id: string, request: Partial<InsertFeatureRequest>): Promise<FeatureRequest | undefined>;
   deleteFeatureRequest(id: string): Promise<boolean>;
+
+  // AI Tools
+  getAITools(filters?: {
+    category?: string;
+    search?: string;
+    featured?: boolean;
+    popular?: boolean;
+    page?: number;
+    limit?: number;
+  }): Promise<AITool[]>;
+  getAITool(id: string): Promise<AITool | undefined>;
+  createAITool(tool: InsertAITool): Promise<AITool>;
+  updateAITool(id: string, tool: Partial<InsertAITool>): Promise<AITool | undefined>;
+  deleteAITool(id: string): Promise<boolean>;
+  getAIToolCategories(): Promise<string[]>;
+  bulkCreateAITools(tools: InsertAITool[]): Promise<AITool[]>;
 }
 
 export class MemStorage implements IStorage {
