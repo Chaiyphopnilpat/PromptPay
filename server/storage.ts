@@ -77,6 +77,7 @@ export class MemStorage implements IStorage {
     this.featureCategories = new Map();
     this.features = new Map();
     this.featureRequests = new Map();
+    this.aiTools = new Map();
     this.initializeDefaultProducts();
     this.initializeFeatureCatalog();
   }
