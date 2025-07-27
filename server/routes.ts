@@ -376,6 +376,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Bulk import AI tools from Excel
+  app.post("/api/ai-tools/import-excel", async (req, res) => {
+    try {
+      console.log('Starting AI tools import from Excel...');
+      await importAIToolsFromExcel();
+      res.json({ 
+        message: "Successfully imported AI tools from Excel file",
+        success: true
+      });
+    } catch (error) {
+      console.error("Excel import error:", error);
+      res.status(500).json({ 
+        error: "Failed to import AI tools from Excel",
+        message: error.message
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
