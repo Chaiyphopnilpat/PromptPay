@@ -11,6 +11,7 @@ import {
 } from "@shared/schema";
 import QRCode from "qrcode";
 import { generatePromptPayPayload } from "../client/src/lib/promptpay";
+import { importAIToolsFromExcel } from "./importAITools";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Products API
