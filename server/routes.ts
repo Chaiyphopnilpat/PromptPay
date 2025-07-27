@@ -300,6 +300,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Tools Categories API
+  app.get("/api/ai-tools/categories", async (req, res) => {
+    try {
+      const categories = await storage.getAIToolCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch AI tool categories" });
+    }
+  });
+
   app.get("/api/ai-tools/:id", async (req, res) => {
     try {
       const tool = await storage.getAITool(req.params.id);
