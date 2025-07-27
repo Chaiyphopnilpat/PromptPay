@@ -70,6 +70,27 @@ export const featureRequests = pgTable("feature_requests", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// AI Tools system
+export const aiTools = pgTable("ai_tools", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  toolId: integer("tool_id").notNull(), // Original ID from Excel
+  toolName: text("tool_name").notNull(),
+  category: text("category").notNull(),
+  description: text("description").notNull(),
+  url: text("url"),
+  priceUSD: real("price_usd").default(0).notNull(),
+  priceTHB: real("price_thb").default(0).notNull(),
+  licenseType: text("license_type").notNull(),
+  tags: text("tags").array(),
+  rating: real("rating").default(0),
+  reviewCount: integer("review_count").default(0),
+  isPopular: integer("is_popular").default(0).notNull(),
+  isFeatured: integer("is_featured").default(0).notNull(),
+  active: integer("active").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
 // Insert schemas
 export const insertProductSchema = createInsertSchema(products).omit({
   id: true,
