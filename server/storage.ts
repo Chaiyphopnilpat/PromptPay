@@ -69,6 +69,7 @@ export class MemStorage implements IStorage {
   private featureCategories: Map<string, FeatureCategory>;
   private features: Map<string, Feature>;
   private featureRequests: Map<string, FeatureRequest>;
+  private aiTools: Map<string, AITool>;
 
   constructor() {
     this.products = new Map();
