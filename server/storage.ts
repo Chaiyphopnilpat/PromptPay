@@ -745,6 +745,104 @@ export class DatabaseStorage implements IStorage {
     const result = await db.delete(featureRequests).where(eq(featureRequests.id, id));
     return result.rowCount > 0;
   }
+
+  // AI Tools implementation
+  async getAITools(filters: {
+    category?: string;
+    search?: string;
+    featured?: boolean;
+    popular?: boolean;
+    page?: number;
+    limit?: number;
+  } = {}): Promise<AITool[]> {
+    let query = db.select().from(aiTools).where(eq(aiTools.active, 1));
+    
+    // Note: For more complex filtering with database, we'd need to modify the query
+    // For now, let's get all and filter in memory (suitable for demo)
+    let tools = await query;
+    
+    if (filters.category) {
+      tools = tools.filter(t => t.category.toLowerCase() === filters.category!.toLowerCase());
+    }
+    
+    if (filters.search) {
+      const search = filters.search.toLowerCase();
+      tools = tools.filter(t => 
+        t.toolName.toLowerCase().includes(search) ||
+        t.description.toLowerCase().includes(search) ||
+        t.category.toLowerCase().includes(search) ||
+        t.tags?.some(tag => tag.toLowerCase().includes(search))
+      );
+    }
+    
+    if (filters.featured) {
+      tools = tools.filter(t => t.isFeatured === 1);
+    }
+    
+    if (filters.popular) {
+      tools = tools.filter(t => t.isPopular === 1);
+    }
+    
+    // Sort by rating and popularity
+    tools = tools.sort((a, b) => {
+      if (a.isFeatured !== b.isFeatured) return b.isFeatured - a.isFeatured;
+      if (a.isPopular !== b.isPopular) return b.isPopular - a.isPopular;
+      return b.rating - a.rating;
+    });
+    
+    // Pagination
+    const page = filters.page || 1;
+    const limit = filters.limit || 50;
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit;
+    
+    return tools.slice(startIndex, endIndex);
+  }
+
+  async getAITool(id: string): Promise<AITool | undefined> {
+    const [tool] = await db.select().from(aiTools).where(eq(aiTools.id, id));
+    return tool || undefined;
+  }
+
+  async createAITool(insertTool: InsertAITool): Promise<AITool> {
+    const [tool] = await db
+      .insert(aiTools)
+      .values(insertTool)
+      .returning();
+    return tool;
+  }
+
+  async updateAITool(id: string, updateTool: Partial<InsertAITool>): Promise<AITool | undefined> {
+    const [tool] = await db
+      .update(aiTools)
+      .set({ ...updateTool, updatedAt: new Date() })
+      .where(eq(aiTools.id, id))
+      .returning();
+    return tool || undefined;
+  }
+
+  async deleteAITool(id: string): Promise<boolean> {
+    const result = await db.delete(aiTools).where(eq(aiTools.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getAIToolCategories(): Promise<string[]> {
+    const result = await db
+      .selectDistinct({ category: aiTools.category })
+      .from(aiTools)
+      .where(eq(aiTools.active, 1));
+    return result.map(r => r.category).sort();
+  }
+
+  async bulkCreateAITools(tools: InsertAITool[]): Promise<AITool[]> {
+    if (tools.length === 0) return [];
+    
+    const results = await db
+      .insert(aiTools)
+      .values(tools)
+      .returning();
+    return results;
+  }
 }
 
 // Use DatabaseStorage instead of MemStorage
