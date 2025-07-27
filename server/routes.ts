@@ -357,16 +357,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // AI Tools Categories API
-  app.get("/api/ai-tools/categories", async (req, res) => {
-    try {
-      const categories = await storage.getAIToolCategories();
-      res.json(categories);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch AI tool categories" });
-    }
-  });
-
   // Bulk import AI tools
   app.post("/api/ai-tools/import", async (req, res) => {
     try {
