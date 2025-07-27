@@ -4,7 +4,8 @@ import {
   type FeatureCategory, type InsertFeatureCategory,
   type Feature, type InsertFeature,
   type FeatureRequest, type InsertFeatureRequest,
-  products, transactions, featureCategories, features, featureRequests
+  type AITool, type InsertAITool,
+  products, transactions, featureCategories, features, featureRequests, aiTools
 } from "@shared/schema";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
