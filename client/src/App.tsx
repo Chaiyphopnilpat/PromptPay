@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/home";
 import Features from "@/pages/features";
+import AITools from "@/pages/ai-tools";
 import NotFound from "@/pages/not-found";
 
 function Router() {
