@@ -137,3 +137,5 @@ export type InsertFeature = z.infer<typeof insertFeatureSchema>;
 export type Feature = typeof features.$inferSelect;
 export type InsertFeatureRequest = z.infer<typeof insertFeatureRequestSchema>;
 export type FeatureRequest = typeof featureRequests.$inferSelect;
+export type InsertAITool = z.infer<typeof insertAIToolSchema>;
+export type AITool = typeof aiTools.$inferSelect;
