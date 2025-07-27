@@ -6,7 +6,8 @@ import {
   insertTransactionSchema,
   insertFeatureCategorySchema,
   insertFeatureSchema,
-  insertFeatureRequestSchema
+  insertFeatureRequestSchema,
+  insertAIToolSchema
 } from "@shared/schema";
 import QRCode from "qrcode";
 import { generatePromptPayPayload } from "../client/src/lib/promptpay";
