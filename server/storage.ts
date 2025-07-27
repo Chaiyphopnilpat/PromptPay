@@ -80,6 +80,7 @@ export class MemStorage implements IStorage {
     this.aiTools = new Map();
     this.initializeDefaultProducts();
     this.initializeFeatureCatalog();
+    this.initializeSampleAITools();
   }
 
   private initializeDefaultProducts() {
