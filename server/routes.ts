@@ -281,6 +281,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // AI Tools API
+  app.get("/api/ai-tools", async (req, res) => {
+    try {
+      const { category, search, featured, popular, page = 1, limit = 50 } = req.query;
+      let tools = await storage.getAITools({
+        category: category as string,
+        search: search as string,
+        featured: featured === 'true',
+        popular: popular === 'true',
+        page: parseInt(page as string),
+        limit: parseInt(limit as string)
+      });
+      res.json(tools);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch AI tools" });
+    }
+  });
+
+  app.get("/api/ai-tools/:id", async (req, res) => {
+    try {
+      const tool = await storage.getAITool(req.params.id);
+      if (!tool) {
+        return res.status(404).json({ error: "AI tool not found" });
+      }
+      res.json(tool);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch AI tool" });
+    }
+  });
+
+  app.post("/api/ai-tools", async (req, res) => {
+    try {
+      const validatedData = insertAIToolSchema.parse(req.body);
+      const tool = await storage.createAITool(validatedData);
+      res.status(201).json(tool);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid AI tool data" });
+    }
+  });
+
+  app.put("/api/ai-tools/:id", async (req, res) => {
+    try {
+      const validatedData = insertAIToolSchema.partial().parse(req.body);
+      const tool = await storage.updateAITool(req.params.id, validatedData);
+      if (!tool) {
+        return res.status(404).json({ error: "AI tool not found" });
+      }
+      res.json(tool);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid AI tool data" });
+    }
+  });
+
+  app.delete("/api/ai-tools/:id", async (req, res) => {
+    try {
+      const success = await storage.deleteAITool(req.params.id);
+      if (!success) {
+        return res.status(404).json({ error: "AI tool not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete AI tool" });
+    }
+  });
+
+  // AI Tools Categories API
+  app.get("/api/ai-tools/categories", async (req, res) => {
+    try {
+      const categories = await storage.getAIToolCategories();
+      res.json(categories);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch AI tool categories" });
+    }
+  });
+
+  // Bulk import AI tools
+  app.post("/api/ai-tools/import", async (req, res) => {
+    try {
+      const { tools } = req.body;
+      if (!Array.isArray(tools)) {
+        return res.status(400).json({ error: "Tools must be an array" });
+      }
+      
+      const results = await storage.bulkCreateAITools(tools);
+      res.json({ 
+        message: `Successfully imported ${results.length} AI tools`,
+        imported: results.length 
+      });
+    } catch (error) {
+      console.error("Import error:", error);
+      res.status(500).json({ error: "Failed to import AI tools" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
