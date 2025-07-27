@@ -120,6 +120,12 @@ export const insertFeatureRequestSchema = createInsertSchema(featureRequests).om
   updatedAt: true,
 });
 
+export const insertAIToolSchema = createInsertSchema(aiTools).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type InsertProduct = z.infer<typeof insertProductSchema>;
 export type Product = typeof products.$inferSelect;
