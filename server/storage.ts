@@ -318,6 +318,109 @@ export class MemStorage implements IStorage {
     return this.featureRequests.delete(id);
   }
 
+  // AI Tools implementation
+  async getAITools(filters: {
+    category?: string;
+    search?: string;
+    featured?: boolean;
+    popular?: boolean;
+    page?: number;
+    limit?: number;
+  } = {}): Promise<AITool[]> {
+    let tools = Array.from(this.aiTools.values()).filter(t => t.active === 1);
+    
+    if (filters.category) {
+      tools = tools.filter(t => t.category.toLowerCase() === filters.category!.toLowerCase());
+    }
+    
+    if (filters.search) {
+      const search = filters.search.toLowerCase();
+      tools = tools.filter(t => 
+        t.toolName.toLowerCase().includes(search) ||
+        t.description.toLowerCase().includes(search) ||
+        t.category.toLowerCase().includes(search) ||
+        t.tags?.some(tag => tag.toLowerCase().includes(search))
+      );
+    }
+    
+    if (filters.featured) {
+      tools = tools.filter(t => t.isFeatured === 1);
+    }
+    
+    if (filters.popular) {
+      tools = tools.filter(t => t.isPopular === 1);
+    }
+    
+    // Sort by rating and popularity
+    tools = tools.sort((a, b) => {
+      if (a.isFeatured !== b.isFeatured) return b.isFeatured - a.isFeatured;
+      if (a.isPopular !== b.isPopular) return b.isPopular - a.isPopular;
+      return b.rating - a.rating;
+    });
+    
+    // Pagination
+    const page = filters.page || 1;
+    const limit = filters.limit || 50;
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit;
+    
+    return tools.slice(startIndex, endIndex);
+  }
+
+  async getAITool(id: string): Promise<AITool | undefined> {
+    return this.aiTools.get(id);
+  }
+
+  async createAITool(insertTool: InsertAITool): Promise<AITool> {
+    const id = randomUUID();
+    const now = new Date();
+    const tool: AITool = {
+      ...insertTool,
+      id,
+      active: insertTool.active ?? 1,
+      isPopular: insertTool.isPopular ?? 0,
+      isFeatured: insertTool.isFeatured ?? 0,
+      rating: insertTool.rating ?? 0,
+      reviewCount: insertTool.reviewCount ?? 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.aiTools.set(id, tool);
+    return tool;
+  }
+
+  async updateAITool(id: string, updateTool: Partial<InsertAITool>): Promise<AITool | undefined> {
+    const tool = this.aiTools.get(id);
+    if (!tool) return undefined;
+
+    const updated = { ...tool, ...updateTool, updatedAt: new Date() };
+    this.aiTools.set(id, updated);
+    return updated;
+  }
+
+  async deleteAITool(id: string): Promise<boolean> {
+    return this.aiTools.delete(id);
+  }
+
+  async getAIToolCategories(): Promise<string[]> {
+    const categories = new Set<string>();
+    this.aiTools.forEach(tool => {
+      if (tool.active === 1) {
+        categories.add(tool.category);
+      }
+    });
+    return Array.from(categories).sort();
+  }
+
+  async bulkCreateAITools(tools: InsertAITool[]): Promise<AITool[]> {
+    const results: AITool[] = [];
+    for (const toolData of tools) {
+      const tool = await this.createAITool(toolData);
+      results.push(tool);
+    }
+    return results;
+  }
+
   private initializeFeatureCatalog() {
     // Initialize 20 main categories
     const categories: FeatureCategory[] = [
