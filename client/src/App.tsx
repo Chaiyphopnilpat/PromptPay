@@ -13,6 +13,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/features" component={Features} />
+      <Route path="/ai-tools" component={AITools} />
       <Route component={NotFound} />
     </Switch>
   );
