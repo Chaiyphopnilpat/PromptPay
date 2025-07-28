@@ -4,7 +4,8 @@ import {
   type FeatureCategory, type InsertFeatureCategory,
   type Feature, type InsertFeature,
   type FeatureRequest, type InsertFeatureRequest,
-  products, transactions, featureCategories, features, featureRequests
+  type AITool, type InsertAITool,
+  products, transactions, featureCategories, features, featureRequests, aiTools
 } from "@shared/schema";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
@@ -44,6 +45,22 @@ export interface IStorage {
   createFeatureRequest(request: InsertFeatureRequest): Promise<FeatureRequest>;
   updateFeatureRequest(id: string, request: Partial<InsertFeatureRequest>): Promise<FeatureRequest | undefined>;
   deleteFeatureRequest(id: string): Promise<boolean>;
+
+  // AI Tools
+  getAITools(filters?: {
+    category?: string;
+    search?: string;
+    featured?: boolean;
+    popular?: boolean;
+    page?: number;
+    limit?: number;
+  }): Promise<AITool[]>;
+  getAITool(id: string): Promise<AITool | undefined>;
+  createAITool(tool: InsertAITool): Promise<AITool>;
+  updateAITool(id: string, tool: Partial<InsertAITool>): Promise<AITool | undefined>;
+  deleteAITool(id: string): Promise<boolean>;
+  getAIToolCategories(): Promise<string[]>;
+  bulkCreateAITools(tools: InsertAITool[]): Promise<AITool[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -52,6 +69,7 @@ export class MemStorage implements IStorage {
   private featureCategories: Map<string, FeatureCategory>;
   private features: Map<string, Feature>;
   private featureRequests: Map<string, FeatureRequest>;
+  private aiTools: Map<string, AITool>;
 
   constructor() {
     this.products = new Map();
@@ -59,8 +77,10 @@ export class MemStorage implements IStorage {
     this.featureCategories = new Map();
     this.features = new Map();
     this.featureRequests = new Map();
+    this.aiTools = new Map();
     this.initializeDefaultProducts();
     this.initializeFeatureCatalog();
+    this.initializeSampleAITools();
   }
 
   private initializeDefaultProducts() {
@@ -299,6 +319,109 @@ export class MemStorage implements IStorage {
     return this.featureRequests.delete(id);
   }
 
+  // AI Tools implementation
+  async getAITools(filters: {
+    category?: string;
+    search?: string;
+    featured?: boolean;
+    popular?: boolean;
+    page?: number;
+    limit?: number;
+  } = {}): Promise<AITool[]> {
+    let tools = Array.from(this.aiTools.values()).filter(t => t.active === 1);
+    
+    if (filters.category) {
+      tools = tools.filter(t => t.category.toLowerCase() === filters.category!.toLowerCase());
+    }
+    
+    if (filters.search) {
+      const search = filters.search.toLowerCase();
+      tools = tools.filter(t => 
+        t.toolName.toLowerCase().includes(search) ||
+        t.description.toLowerCase().includes(search) ||
+        t.category.toLowerCase().includes(search) ||
+        t.tags?.some(tag => tag.toLowerCase().includes(search))
+      );
+    }
+    
+    if (filters.featured) {
+      tools = tools.filter(t => t.isFeatured === 1);
+    }
+    
+    if (filters.popular) {
+      tools = tools.filter(t => t.isPopular === 1);
+    }
+    
+    // Sort by rating and popularity
+    tools = tools.sort((a, b) => {
+      if (a.isFeatured !== b.isFeatured) return b.isFeatured - a.isFeatured;
+      if (a.isPopular !== b.isPopular) return b.isPopular - a.isPopular;
+      return b.rating - a.rating;
+    });
+    
+    // Pagination
+    const page = filters.page || 1;
+    const limit = filters.limit || 50;
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit;
+    
+    return tools.slice(startIndex, endIndex);
+  }
+
+  async getAITool(id: string): Promise<AITool | undefined> {
+    return this.aiTools.get(id);
+  }
+
+  async createAITool(insertTool: InsertAITool): Promise<AITool> {
+    const id = randomUUID();
+    const now = new Date();
+    const tool: AITool = {
+      ...insertTool,
+      id,
+      active: insertTool.active ?? 1,
+      isPopular: insertTool.isPopular ?? 0,
+      isFeatured: insertTool.isFeatured ?? 0,
+      rating: insertTool.rating ?? 0,
+      reviewCount: insertTool.reviewCount ?? 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.aiTools.set(id, tool);
+    return tool;
+  }
+
+  async updateAITool(id: string, updateTool: Partial<InsertAITool>): Promise<AITool | undefined> {
+    const tool = this.aiTools.get(id);
+    if (!tool) return undefined;
+
+    const updated = { ...tool, ...updateTool, updatedAt: new Date() };
+    this.aiTools.set(id, updated);
+    return updated;
+  }
+
+  async deleteAITool(id: string): Promise<boolean> {
+    return this.aiTools.delete(id);
+  }
+
+  async getAIToolCategories(): Promise<string[]> {
+    const categories = new Set<string>();
+    this.aiTools.forEach(tool => {
+      if (tool.active === 1) {
+        categories.add(tool.category);
+      }
+    });
+    return Array.from(categories).sort();
+  }
+
+  async bulkCreateAITools(tools: InsertAITool[]): Promise<AITool[]> {
+    const results: AITool[] = [];
+    for (const toolData of tools) {
+      const tool = await this.createAITool(toolData);
+      results.push(tool);
+    }
+    return results;
+  }
+
   private initializeFeatureCatalog() {
     // Initialize 20 main categories
     const categories: FeatureCategory[] = [
@@ -459,6 +582,167 @@ const convertFile = async (inputFile, targetFormat) => {
 
     sampleFeatures.forEach(feature => {
       this.features.set(feature.id, feature);
+    });
+  }
+
+  private initializeSampleAITools() {
+    const sampleAITools: AITool[] = [
+      {
+        id: "tool-1",
+        toolId: 1,
+        toolName: "ChatGPT Plus",
+        category: "Conversational AI",
+        description: "Advanced conversational AI model with GPT-4 capabilities. Perfect for content creation, coding assistance, and complex problem solving.",
+        url: "https://chat.openai.com/",
+        priceUSD: 20,
+        priceTHB: 700,
+        licenseType: "Single User",
+        tags: ["AI", "chatbot", "content", "coding"],
+        rating: 4.8,
+        reviewCount: 15420,
+        isPopular: 1,
+        isFeatured: 1,
+        active: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "tool-2",
+        toolId: 2,
+        toolName: "DALL-E 2",
+        category: "Image Generation",
+        description: "AI-powered image generation from text descriptions. Create unique, high-quality images for any purpose.",
+        url: "https://openai.com/dall-e-2/",
+        priceUSD: 15,
+        priceTHB: 525,
+        licenseType: "Multi User",
+        tags: ["AI", "image", "generation", "creative"],
+        rating: 4.6,
+        reviewCount: 8950,
+        isPopular: 1,
+        isFeatured: 1,
+        active: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "tool-3",
+        toolId: 3,
+        toolName: "Midjourney",
+        category: "Image Generation",
+        description: "Professional AI art generator that creates stunning artwork from text prompts. Popular among digital artists and designers.",
+        url: "https://midjourney.com/",
+        priceUSD: 10,
+        priceTHB: 350,
+        licenseType: "Single User",
+        tags: ["AI", "art", "design", "creative"],
+        rating: 4.7,
+        reviewCount: 12300,
+        isPopular: 1,
+        isFeatured: 0,
+        active: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "tool-4",
+        toolId: 4,
+        toolName: "GitHub Copilot",
+        category: "Code Assistant",
+        description: "AI pair programmer that helps you write code faster. Suggests code completions and entire functions based on context.",
+        url: "https://github.com/features/copilot",
+        priceUSD: 10,
+        priceTHB: 350,
+        licenseType: "Single User",
+        tags: ["AI", "coding", "programming", "automation"],
+        rating: 4.5,
+        reviewCount: 25600,
+        isPopular: 1,
+        isFeatured: 1,
+        active: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "tool-5",
+        toolId: 5,
+        toolName: "Notion AI",
+        category: "Productivity",
+        description: "AI-powered writing assistant integrated into Notion. Helps with content creation, summarization, and idea generation.",
+        url: "https://www.notion.so/product/ai",
+        priceUSD: 8,
+        priceTHB: 280,
+        licenseType: "Single User",
+        tags: ["AI", "productivity", "writing", "notes"],
+        rating: 4.4,
+        reviewCount: 7800,
+        isPopular: 0,
+        isFeatured: 0,
+        active: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "tool-6",
+        toolId: 6,
+        toolName: "Stable Diffusion",
+        category: "Image Generation",
+        description: "Open-source AI image generation model. Create high-quality images from text descriptions with full control over the process.",
+        url: "https://stability.ai/stable-diffusion",
+        priceUSD: 0,
+        priceTHB: 0,
+        licenseType: "Free",
+        tags: ["AI", "image", "open-source", "generation"],
+        rating: 4.3,
+        reviewCount: 9400,
+        isPopular: 1,
+        isFeatured: 0,
+        active: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "tool-7",
+        toolId: 7,
+        toolName: "Jasper AI",
+        category: "Content Creation",
+        description: "AI writing assistant for marketing content, blogs, and social media. Optimized for business content creation.",
+        url: "https://www.jasper.ai/",
+        priceUSD: 49,
+        priceTHB: 1715,
+        licenseType: "Multi User",
+        tags: ["AI", "marketing", "content", "writing"],
+        rating: 4.2,
+        reviewCount: 5600,
+        isPopular: 0,
+        isFeatured: 0,
+        active: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: "tool-8",
+        toolId: 8,
+        toolName: "RunwayML",
+        category: "Video Generation",
+        description: "AI-powered video editing and generation tools. Create stunning videos, remove backgrounds, and generate animations.",
+        url: "https://runwayml.com/",
+        priceUSD: 35,
+        priceTHB: 1225,
+        licenseType: "Single User",
+        tags: ["AI", "video", "editing", "creative"],
+        rating: 4.1,
+        reviewCount: 3200,
+        isPopular: 0,
+        isFeatured: 0,
+        active: 1,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
+    ];
+
+    sampleAITools.forEach(tool => {
+      this.aiTools.set(tool.id, tool);
     });
   }
 }
@@ -623,7 +907,105 @@ export class DatabaseStorage implements IStorage {
     const result = await db.delete(featureRequests).where(eq(featureRequests.id, id));
     return result.rowCount > 0;
   }
+
+  // AI Tools implementation
+  async getAITools(filters: {
+    category?: string;
+    search?: string;
+    featured?: boolean;
+    popular?: boolean;
+    page?: number;
+    limit?: number;
+  } = {}): Promise<AITool[]> {
+    let query = db.select().from(aiTools).where(eq(aiTools.active, 1));
+    
+    // Note: For more complex filtering with database, we'd need to modify the query
+    // For now, let's get all and filter in memory (suitable for demo)
+    let tools = await query;
+    
+    if (filters.category) {
+      tools = tools.filter(t => t.category.toLowerCase() === filters.category!.toLowerCase());
+    }
+    
+    if (filters.search) {
+      const search = filters.search.toLowerCase();
+      tools = tools.filter(t => 
+        t.toolName.toLowerCase().includes(search) ||
+        t.description.toLowerCase().includes(search) ||
+        t.category.toLowerCase().includes(search) ||
+        t.tags?.some(tag => tag.toLowerCase().includes(search))
+      );
+    }
+    
+    if (filters.featured) {
+      tools = tools.filter(t => t.isFeatured === 1);
+    }
+    
+    if (filters.popular) {
+      tools = tools.filter(t => t.isPopular === 1);
+    }
+    
+    // Sort by rating and popularity
+    tools = tools.sort((a, b) => {
+      if (a.isFeatured !== b.isFeatured) return b.isFeatured - a.isFeatured;
+      if (a.isPopular !== b.isPopular) return b.isPopular - a.isPopular;
+      return b.rating - a.rating;
+    });
+    
+    // Pagination
+    const page = filters.page || 1;
+    const limit = filters.limit || 50;
+    const startIndex = (page - 1) * limit;
+    const endIndex = startIndex + limit;
+    
+    return tools.slice(startIndex, endIndex);
+  }
+
+  async getAITool(id: string): Promise<AITool | undefined> {
+    const [tool] = await db.select().from(aiTools).where(eq(aiTools.id, id));
+    return tool || undefined;
+  }
+
+  async createAITool(insertTool: InsertAITool): Promise<AITool> {
+    const [tool] = await db
+      .insert(aiTools)
+      .values(insertTool)
+      .returning();
+    return tool;
+  }
+
+  async updateAITool(id: string, updateTool: Partial<InsertAITool>): Promise<AITool | undefined> {
+    const [tool] = await db
+      .update(aiTools)
+      .set({ ...updateTool, updatedAt: new Date() })
+      .where(eq(aiTools.id, id))
+      .returning();
+    return tool || undefined;
+  }
+
+  async deleteAITool(id: string): Promise<boolean> {
+    const result = await db.delete(aiTools).where(eq(aiTools.id, id));
+    return result.rowCount > 0;
+  }
+
+  async getAIToolCategories(): Promise<string[]> {
+    const result = await db
+      .selectDistinct({ category: aiTools.category })
+      .from(aiTools)
+      .where(eq(aiTools.active, 1));
+    return result.map(r => r.category).sort();
+  }
+
+  async bulkCreateAITools(tools: InsertAITool[]): Promise<AITool[]> {
+    if (tools.length === 0) return [];
+    
+    const results = await db
+      .insert(aiTools)
+      .values(tools)
+      .returning();
+    return results;
+  }
 }
 
-// Use DatabaseStorage instead of MemStorage
-export const storage = new DatabaseStorage();
+// Use MemStorage instead of DatabaseStorage for demo
+export const storage = new MemStorage();
